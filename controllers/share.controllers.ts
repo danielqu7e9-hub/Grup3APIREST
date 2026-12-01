@@ -107,7 +107,7 @@ export async function remove(req: Request, res: Response) {
 
         // Notify the remaining members and the removed user, and return
         void realtime.notifyList(id, "member.removed", share);
-        realtime.notifyUsers([share.id], "tasklist.removed", id, { id });
+        realtime.notifyUsers([share.id], "tasklist.removed", id, { id: String(id) });
         res.status(200).json(share);
 
     } catch (err) {

@@ -54,7 +54,7 @@ export async function notifyList(listId: number, type: EventType, data: unknown,
         if (!list) return;
 
         const ids = memberIdsOf(list).filter((id) => exclude === undefined || String(id) !== String(exclude));
-        sendToUsers(ids, { type, listId, data, at: Date.now() });
+        sendToUsers(ids, { type, listId: String(listId), data, at: Date.now() });
     } catch (err) {
         console.log(`${err}`);
     }
@@ -74,7 +74,7 @@ export async function notifyList(listId: number, type: EventType, data: unknown,
  */
 export function notifyUsers(userIds: Array<number | string>, type: EventType, listId: number, data: unknown) {
     try {
-        sendToUsers(userIds, { type, listId, data, at: Date.now() });
+        sendToUsers(userIds, { type, listId: String(listId), data, at: Date.now() });
     } catch (err) {
         console.log(`${err}`);
     }
