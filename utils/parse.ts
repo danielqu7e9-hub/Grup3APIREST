@@ -91,11 +91,11 @@ export function parseListCreateBody(value: unknown): { name: string; description
  * @param value Unknown
  * @returns Object or Null
  */
-export function parseTaskCreateBody(value: unknown): { title: string; description: string | null; isDone: boolean; dueTo: number | null; listId: number; priority: number } | null {
+export function parseTaskCreateBody(value: unknown): { title: string; description: string | null; isDone: boolean; dueTo: number | null; listId: number; priority: number; assignedTo: number | null } | null {
     if (typeof value !== "object" || value === null) return null;
 
     const body = value as Record<string, unknown>;
-    const { title, description, isDone, dueTo, listId, priority } = body;
+    const { title, description, isDone, dueTo, listId, priority, assignedTo } = body;
 
     if (typeof title !== "string") return null;
 
@@ -132,7 +132,14 @@ export function parseTaskCreateBody(value: unknown): { title: string; descriptio
         parsedPriority = p;
     }
 
-    return { title: trimmedTitle, description: parsedDescription, isDone, dueTo: parsedDueTo, listId: parsedListId, priority: parsedPriority };
+    // Validate assignedTo (optional user id)
+    let parsedAssignedTo: number | null = null;
+    if (assignedTo !== undefined && assignedTo !== null) {
+        parsedAssignedTo = parsePositiveId(assignedTo);
+        if (parsedAssignedTo === null) return null;
+    }
+
+    return { title: trimmedTitle, description: parsedDescription, isDone, dueTo: parsedDueTo, listId: parsedListId, priority: parsedPriority, assignedTo: parsedAssignedTo };
 }
 
 /**
@@ -176,11 +183,11 @@ export function parseListUpdateBody(value: unknown): { name: string; description
  * @param value Unknown
  * @returns Object or Null
  */
-export function parseTaskUpdateBody(value: unknown): { title: string; description: string | null; isDone: boolean; dueTo: number | null; priority: number } | null {
+export function parseTaskUpdateBody(value: unknown): { title: string; description: string | null; isDone: boolean; dueTo: number | null; priority: number; assignedTo: number | null | undefined } | null {
     if (typeof value !== "object" || value === null) return null;
 
     const body = value as Record<string, unknown>;
-    const { title, description, isDone, dueTo, priority } = body;
+    const { title, description, isDone, dueTo, priority, assignedTo } = body;
 
     if (typeof title !== "string") return null;
 
@@ -211,7 +218,16 @@ export function parseTaskUpdateBody(value: unknown): { title: string; descriptio
     const parsedPriority = parsePriority(priority);
     if (parsedPriority === null) return null;
 
-    return { title: trimmedTitle, description: parsedDescription, isDone, dueTo: parsedDueTo, priority: parsedPriority };
+    // Validate assignedTo (optional user id, null unassigns and undefined doesn't change it)
+    let parsedAssignedTo: number | null | undefined = undefined;
+    if (assignedTo === null) {
+        parsedAssignedTo = null;
+    } else if (assignedTo !== undefined) {
+        parsedAssignedTo = parsePositiveId(assignedTo);
+        if (parsedAssignedTo === null) return null;
+    }
+
+    return { title: trimmedTitle, description: parsedDescription, isDone, dueTo: parsedDueTo, priority: parsedPriority, assignedTo: parsedAssignedTo };
 }
 
 /**

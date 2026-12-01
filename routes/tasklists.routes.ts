@@ -19,8 +19,11 @@ router.put('/:id', tasklistsControllers.update);
 // DELETE /tasklists/:id
 router.delete('/:id', tasklistsControllers.remove);
 
-// GET /tasklists/:id/share
-router.get('/:id/share', shareControllers.getAll);
+// GET /tasklists/:id/share/members
+router.get('/:id/share/members', shareControllers.getAll);
+
+// GET /tasklists/:id/share/codes
+router.get('/:id/share/codes', shareControllers.getCodes);
 
 // POST /tasklists/:id/share
 router.post('/:id/share', shareControllers.createCode);
@@ -28,10 +31,10 @@ router.post('/:id/share', shareControllers.createCode);
 // POST /tasklists/join
 router.post('/join', shareControllers.join);
 
-// PUT /tasklists/:id/share/:userId
-router.put('/:id/share/:userId', shareControllers.update);
+// PUT /tasklists/:id/share/members/:userId
+router.put('/:id/share/members/:userId', shareControllers.update);
 
-// DELETE /tasklists/:id/share/:userId
-router.delete('/:id/share/:userId', shareControllers.remove);
+// DELETE /tasklists/:id/share/members/:userId
+router.delete('/:id/share/members/:userId', shareControllers.remove);
 
 export default router;

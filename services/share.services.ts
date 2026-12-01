@@ -27,6 +27,22 @@ export function hasAccess(userId: number, permission?: keyof Permissions) {
 }
 
 /**
+ * can()
+ * Sends a async query looking if the user owns the list or has this permission in it.
+ *
+ * @author Yu Zhang
+ * @since 25/11/2026
+ * @param listId Number
+ * @param userId Number
+ * @param permission String
+ * @returns Promise<Boolean>
+ */
+export async function can(listId: number, userId: number, permission: keyof Permissions) {
+  const [list] = await sql`SELECT l.id FROM list l WHERE l.id = ${listId} AND ${hasAccess(userId, permission)}`;
+  return list !== undefined;
+}
+
+/**
  * buildPermissions()
  * SQL expression that builds the permissions JSON.
  *
@@ -89,7 +105,7 @@ export async function update(listId: number, ownerId: number, userId: number, pe
 
 /**
  * remove()
- * Sends a async query that stops sharing a list of the owner with a user.
+ * Sends a async query that stops sharing a list of the owner with a user and unassigns the user from its tasks.
  * Returns undefined if the list is not shared with that user.
  *
  * @author Yu Zhang
@@ -100,7 +116,8 @@ export async function update(listId: number, ownerId: number, userId: number, pe
  * @returns Promise<Any>
  */
 export async function remove(listId: number, ownerId: number, userId: number) {
-  const [share] = await sql`UPDATE list l
+  const [share] = await sql`WITH removed AS (
+                                UPDATE list l
                                 SET "sharedUsers" = (
                                     SELECT COALESCE(jsonb_agg(s ORDER BY pos), '[]'::jsonb)
                                     FROM jsonb_array_elements(l."sharedUsers") WITH ORDINALITY AS e(s, pos)
@@ -108,7 +125,13 @@ export async function remove(listId: number, ownerId: number, userId: number) {
                                 FROM users u
                                 WHERE l.id = ${listId} AND l."userId" = ${ownerId} AND u.id = ${userId}
                                 AND l."sharedUsers" @> jsonb_build_array(jsonb_build_object('id', ${userId}::bigint))
-                                RETURNING u.id, u.username`;
+                                RETURNING l.id AS "listId", u.id, u.username),
+                                unassigned AS (
+                                    UPDATE task t
+                                    SET "assignedTo" = NULL
+                                    FROM removed
+                                    WHERE t."listId" = removed."listId" AND t."assignedTo" = removed.id)
+                                SELECT id, username FROM removed`;
   return share;
 }
 
@@ -142,6 +165,21 @@ export async function createCode(listId: number, ownerId: number, permissions: P
                                 WHERE l.id = ${listId} AND l."userId" = ${ownerId}
                                 RETURNING code, permissions, "expiresAt"`;
   return created;
+}
+
+/**
+ * getCodes()
+ * Sends a async query asking for the codes of a list that are not used or expired, the newest first.
+ *
+ * @author Yu Zhang
+ * @since 01/12/2026
+ * @param listId Number
+ * @returns Promise<Any>
+ */
+export async function getCodes(listId: number) {
+  return await sql`SELECT code, permissions, "expiresAt" FROM list_code
+                        WHERE "listId" = ${listId} AND "expiresAt" > ${Date.now()}
+                        ORDER BY "expiresAt" DESC`;
 }
 
 /**

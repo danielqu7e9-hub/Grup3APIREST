@@ -26,7 +26,7 @@ async function checkOwner(listId: number, res: Response): Promise<boolean> {
     return true;
 }
 
-// GET /tasklists/:id/share
+// GET /tasklists/:id/share/members
 export async function getAll(req: Request, res: Response) {
     try {
         // Look if ID is Integer
@@ -50,7 +50,7 @@ export async function getAll(req: Request, res: Response) {
     }
 }
 
-// PUT /tasklists/:id/share/:userId
+// PUT /tasklists/:id/share/members/:userId
 export async function update(req: Request, res: Response) {
     try {
         // Look if IDs are Integer
@@ -84,7 +84,7 @@ export async function update(req: Request, res: Response) {
     }
 }
 
-// DELETE /tasklists/:id/share/:userId
+// DELETE /tasklists/:id/share/members/:userId
 export async function remove(req: Request, res: Response) {
     try {
         // Look if IDs are Integer
@@ -105,6 +105,27 @@ export async function remove(req: Request, res: Response) {
 
         // Return
         res.status(200).json(share);
+
+    } catch (err) {
+        console.log(`${err}`);
+        res.status(500).json({ error: "Database error" })
+    }
+}
+
+// GET /tasklists/:id/share/codes
+export async function getCodes(req: Request, res: Response) {
+    try {
+        // Look if ID is Integer
+        const id = parseId(req.params.id);
+        if ( id === null ) {
+            return res.status(400).json({ error: "Wrong ID type" });
+        }
+
+        // Look if the user is the owner
+        if (!await checkOwner(id, res)) return;
+
+        // Return
+        res.status(200).json(await shareServices.getCodes(id));
 
     } catch (err) {
         console.log(`${err}`);
