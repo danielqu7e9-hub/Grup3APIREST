@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import * as realtime from "../realtime/events";
 import * as shareServices from "../services/share.services";
 import * as tasklistsServices from "../services/tasklists.services";
 import { parseId, parseJoinBody, parseShareBody } from "../utils/parse";
@@ -75,7 +76,8 @@ export async function update(req: Request, res: Response) {
             return res.status(404).json({ error: "Tasklist is not shared with this user" });
         }
 
-        // Return
+        // Notify and return
+        void realtime.notifyList(id, "member.updated", share);
         res.status(200).json(share);
 
     } catch (err) {
@@ -103,7 +105,9 @@ export async function remove(req: Request, res: Response) {
             return res.status(404).json({ error: "Tasklist is not shared with this user" });
         }
 
-        // Return
+        // Notify the remaining members and the removed user, and return
+        void realtime.notifyList(id, "member.removed", share);
+        realtime.notifyUsers([share.id], "tasklist.removed", id, { id });
         res.status(200).json(share);
 
     } catch (err) {
@@ -178,7 +182,12 @@ export async function join(req: Request, res: Response) {
             return res.status(404).json({ error: "Invalid or expired code" });
         }
 
-        // Return
+        // Notify the joiner and the other members, and return
+        const entry = realtime.parseShared(tasklist).find((s) => String(s.id) === String(res.locals.userId));
+        realtime.notifyUsers([res.locals.userId], "tasklist.added", tasklist.id, tasklist);
+        void realtime.notifyList(tasklist.id, "member.added",
+            { id: res.locals.userId, username: res.locals.username, permissions: entry?.permissions },
+            res.locals.userId);
         res.status(200).json(tasklist);
 
     } catch (err) {

@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import * as realtime from "../realtime/events";
 import * as shareServices from "../services/share.services";
 import * as taskServices from "../services/task.services";
 import * as tasklistsServices from "../services/tasklists.services";
@@ -68,7 +69,8 @@ export async function create(req: Request, res: Response) {
             return res.status(404).json({ error: "Tasklist with this ID doesn't exist" });
         }
 
-        // Return
+        // Notify and return
+        void realtime.notifyList(task.listId, "task.created", task);
         return res.status(201).json(task);
 
     } catch (err) {
@@ -105,7 +107,8 @@ export async function update(req: Request, res: Response) {
             return res.status(404).json({ error: "Task with this ID doesn't exist" });
         }
 
-        // Return
+        // Notify and return
+        void realtime.notifyList(task.listId, "task.updated", task);
         return res.status(200).json(task);
 
     } catch (err) {
@@ -132,7 +135,8 @@ export async function remove(req: Request, res: Response) {
             return res.status(404).json({ error: "Task with this ID doesn't exist" });
         }
 
-        // Return
+        // Notify and return
+        void realtime.notifyList(task.listId, "task.deleted", task);
         res.status(200).json(task);
 
     } catch (err) {

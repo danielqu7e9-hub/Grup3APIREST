@@ -3,6 +3,7 @@ import tasklists from "./routes/tasklists.routes";
 import task from "./routes/task.routes";
 import auth from "./routes/auth.routes";
 import { requireAuth } from "./middlewares/auth.middleware";
+import { attachWebSocket } from "./realtime/socket";
 
 const app = express();
 const PORT = 15955;
@@ -36,4 +37,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 });
 
 // Listening and starting the app in this port
-app.listen(PORT, () => console.log(`Server on in port ${PORT}`))
+const server = app.listen(PORT, () => console.log(`Server on in port ${PORT}`))
+
+// WebSocket /ws for the real time updates
+attachWebSocket(server);

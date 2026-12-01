@@ -30,6 +30,22 @@ export async function getById(id: number, userId: number) {
 }
 
 /**
+ * getMembers()
+ * Sends a async query asking for the owner and shared users of a list.
+ * It has no access check on purpose: it is only used to know who to notify after
+ * a permission-checked change succeeded.
+ *
+ * @author Yu Zhang
+ * @since 01/12/2026
+ * @param listId Number
+ * @returns Promise<Any>
+ */
+export async function getMembers(listId: number) {
+  const [list] = await sql`SELECT l."userId", l."sharedUsers" FROM list l WHERE l.id = ${listId}`;
+  return list;
+}
+
+/**
  * create()
  * Sends a async query creating a new tasklist and returning the created row.
  *

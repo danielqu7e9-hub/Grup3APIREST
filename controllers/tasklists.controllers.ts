@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import * as realtime from "../realtime/events";
 import * as tasklistsServices from "../services/tasklists.services";
 import { parseId, parseListCreateBody, parseListUpdateBody } from "../utils/parse";
 
@@ -51,7 +52,8 @@ export async function create(req: Request, res: Response) {
         // Create it
         const tasklist = await tasklistsServices.create({ ...data, userId: res.locals.userId });
 
-        // Return
+        // Notify and return
+        realtime.notifyUsers([res.locals.userId], "tasklist.created", tasklist.id, tasklist);
         res.status(201).json(tasklist);
 
     } catch (err) {
@@ -84,7 +86,8 @@ export async function update(req: Request, res: Response) {
             return res.status(404).json({ error: "Tasklist with this ID doesn't exist" });
         }
 
-        // Return
+        // Notify and return
+        void realtime.notifyList(tasklist.id, "tasklist.updated", tasklist);
         res.status(200).json(tasklist);
 
     } catch (err) {
@@ -111,7 +114,8 @@ export async function remove(req: Request, res: Response) {
             return res.status(404).json({ error: "Tasklist with this ID doesn't exist" });
         }
 
-        // Return
+        // Notify (the list is already deleted, so use the returned row) and return
+        realtime.notifyUsers(realtime.memberIdsOf(tasklist), "tasklist.deleted", tasklist.id, tasklist);
         res.status(200).json(tasklist);
 
     } catch (err) {

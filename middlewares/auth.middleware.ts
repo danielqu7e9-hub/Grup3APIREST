@@ -26,6 +26,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
         }
 
         res.locals.userId = user.id;
+        res.locals.username = user.username;
         next();
 
     } catch (err) {
