@@ -292,6 +292,22 @@ export function parseShareBody(value: unknown): { permissions: Permissions } | n
 }
 
 /**
+ * parseCode()
+ * This function validates a share code, if it is not valid it returns a null.
+ *
+ * @author Yu Zhang
+ * @since 01/12/2026
+ * @param value Unknown
+ * @returns String or Null
+ */
+export function parseCode(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+
+    const parsedCode = value.trim().toUpperCase();
+    return /^[A-Z2-9]{8}$/.test(parsedCode) ? parsedCode : null;
+}
+
+/**
  * parseJoinBody()
  * This function validates the request body to join a tasklist with a code, if the body is not valid it returns a null.
  *

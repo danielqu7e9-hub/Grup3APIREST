@@ -183,6 +183,50 @@ export async function getCodes(listId: number) {
 }
 
 /**
+ * updateCode()
+ * Sends a async query replacing the permissions of a code that is not expired, in a list of the owner.
+ * Returns undefined if the code doesn't exist.
+ *
+ * @author Yu Zhang
+ * @since 01/12/2026
+ * @param listId Number
+ * @param ownerId Number
+ * @param code String
+ * @param permissions Object
+ * @returns Promise<Any>
+ */
+export async function updateCode(listId: number, ownerId: number, code: string, permissions: Permissions) {
+  const [updated] = await sql`UPDATE list_code c
+                                SET permissions = ${buildPermissions(permissions)}
+                                FROM list l
+                                WHERE c.code = ${code} AND c."listId" = ${listId} AND c."expiresAt" > ${Date.now()}
+                                AND l.id = c."listId" AND l."userId" = ${ownerId}
+                                RETURNING c.code, c.permissions, c."expiresAt"`;
+  return updated;
+}
+
+/**
+ * removeCode()
+ * Sends a async query deleting a code of a list of the owner.
+ * Returns undefined if the code doesn't exist.
+ *
+ * @author Yu Zhang
+ * @since 01/12/2026
+ * @param listId Number
+ * @param ownerId Number
+ * @param code String
+ * @returns Promise<Any>
+ */
+export async function removeCode(listId: number, ownerId: number, code: string) {
+  const [removed] = await sql`DELETE FROM list_code c
+                                USING list l
+                                WHERE c.code = ${code} AND c."listId" = ${listId}
+                                AND l.id = c."listId" AND l."userId" = ${ownerId}
+                                RETURNING c.code, c.permissions, c."expiresAt"`;
+  return removed;
+}
+
+/**
  * join()
  * Sends a async query that uses a code: deletes it and shares its list with the user, returning the list.
  * Returns undefined without using the code if it is not valid or the user already has access to the list.

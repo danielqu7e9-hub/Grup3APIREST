@@ -25,8 +25,14 @@ router.get('/:id/share/members', shareControllers.getAll);
 // GET /tasklists/:id/share/codes
 router.get('/:id/share/codes', shareControllers.getCodes);
 
-// POST /tasklists/:id/share
-router.post('/:id/share', shareControllers.createCode);
+// POST /tasklists/:id/share/code
+router.post('/:id/share/code', shareControllers.createCode);
+
+// PUT /tasklists/:id/share/codes/:code
+router.put('/:id/share/codes/:code', shareControllers.updateCode);
+
+// DELETE /tasklists/:id/share/codes/:code
+router.delete('/:id/share/codes/:code', shareControllers.removeCode);
 
 // POST /tasklists/join
 router.post('/join', shareControllers.join);

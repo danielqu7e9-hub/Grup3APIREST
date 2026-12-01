@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import * as realtime from "../realtime/events";
 import * as shareServices from "../services/share.services";
 import * as tasklistsServices from "../services/tasklists.services";
-import { parseId, parseJoinBody, parseShareBody } from "../utils/parse";
+import { parseCode, parseId, parseJoinBody, parseShareBody } from "../utils/parse";
 
 /**
  * checkOwner()
@@ -137,7 +137,7 @@ export async function getCodes(req: Request, res: Response) {
     }
 }
 
-// POST /tasklists/:id/share
+// POST /tasklists/:id/share/code
 export async function createCode(req: Request, res: Response) {
     try {
         // Look if ID is Integer
@@ -157,6 +157,66 @@ export async function createCode(req: Request, res: Response) {
 
         // Return
         res.status(201).json(await shareServices.createCode(id, res.locals.userId, data.permissions));
+
+    } catch (err) {
+        console.log(`${err}`);
+        res.status(500).json({ error: "Database error" })
+    }
+}
+
+// PUT /tasklists/:id/share/codes/:code
+export async function updateCode(req: Request, res: Response) {
+    try {
+        // Look if ID is Integer and the code is valid
+        const id = parseId(req.params.id);
+        const code = parseCode(req.params.code);
+        if ( id === null || code === null ) {
+            return res.status(400).json({ error: "Wrong ID or code type" });
+        }
+
+        // Look if body is valid
+        const data = parseShareBody(req.body);
+        if ( data === null ) {
+            return res.status(400).json({ error: "Wrong body type" });
+        }
+
+        // Look if the user is the owner
+        if (!await checkOwner(id, res)) return;
+
+        // Look if the code exists
+        const updated = await shareServices.updateCode(id, res.locals.userId, code, data.permissions);
+        if (!updated) {
+            return res.status(404).json({ error: "Invalid or expired code" });
+        }
+
+        res.status(200).json(updated);
+
+    } catch (err) {
+        console.log(`${err}`);
+        res.status(500).json({ error: "Database error" })
+    }
+}
+
+// DELETE /tasklists/:id/share/codes/:code
+export async function removeCode(req: Request, res: Response) {
+    try {
+        // Look if ID is Integer and the code is valid
+        const id = parseId(req.params.id);
+        const code = parseCode(req.params.code);
+        if ( id === null || code === null ) {
+            return res.status(400).json({ error: "Wrong ID or code type" });
+        }
+
+        // Look if the user is the owner
+        if (!await checkOwner(id, res)) return;
+
+        // Look if the code exists
+        const removed = await shareServices.removeCode(id, res.locals.userId, code);
+        if (!removed) {
+            return res.status(404).json({ error: "Code doesn't exist" });
+        }
+
+        res.status(200).json(removed);
 
     } catch (err) {
         console.log(`${err}`);
