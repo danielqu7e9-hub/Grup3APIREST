@@ -83,6 +83,24 @@ export function parseListCreateBody(value: unknown): { name: string; description
 }
 
 /**
+ * parseLocation()
+ * Validates a task location (street name). Empty string or null becomes null, undefined is returned as undefined.
+ * 
+ * @author Yu Zhang
+ * @since 02/10/2026
+ * @param value Unknown
+ * @returns Object with ok flag and the parsed value
+ */
+function parseLocation(value: unknown): { ok: true; value: string | null | undefined } | { ok: false } {
+    if (value === undefined) return { ok: true, value: undefined };
+    if (value === null) return { ok: true, value: null };
+    if (typeof value !== "string") return { ok: false };
+    const trimmed = value.trim();
+    if (trimmed.length > 255) return { ok: false };
+    return { ok: true, value: trimmed.length > 0 ? trimmed : null };
+}
+
+/**
  * parseTaskCreateBody()
  * This function validates the request body of a task creation, if the body is not valid it returns a null.
  * 
@@ -91,11 +109,11 @@ export function parseListCreateBody(value: unknown): { name: string; description
  * @param value Unknown
  * @returns Object or Null
  */
-export function parseTaskCreateBody(value: unknown): { title: string; description: string | null; isDone: boolean; dueTo: number | null; listId: number; priority: number; assignedTo: number | null } | null {
+export function parseTaskCreateBody(value: unknown): { title: string; description: string | null; isDone: boolean; dueTo: number | null; listId: number; priority: number; assignedTo: number | null; location: string | null } | null {
     if (typeof value !== "object" || value === null) return null;
 
     const body = value as Record<string, unknown>;
-    const { title, description, isDone, dueTo, listId, priority, assignedTo } = body;
+    const { title, description, isDone, dueTo, listId, priority, assignedTo, location } = body;
 
     if (typeof title !== "string") return null;
 
@@ -139,7 +157,11 @@ export function parseTaskCreateBody(value: unknown): { title: string; descriptio
         if (parsedAssignedTo === null) return null;
     }
 
-    return { title: trimmedTitle, description: parsedDescription, isDone, dueTo: parsedDueTo, listId: parsedListId, priority: parsedPriority, assignedTo: parsedAssignedTo };
+    // Validate location (optional street name)
+    const parsedLocation = parseLocation(location);
+    if (!parsedLocation.ok) return null;
+
+    return { title: trimmedTitle, description: parsedDescription, isDone, dueTo: parsedDueTo, listId: parsedListId, priority: parsedPriority, assignedTo: parsedAssignedTo, location: parsedLocation.value ?? null };
 }
 
 /**
@@ -183,11 +205,11 @@ export function parseListUpdateBody(value: unknown): { name: string; description
  * @param value Unknown
  * @returns Object or Null
  */
-export function parseTaskUpdateBody(value: unknown): { title: string; description: string | null; isDone: boolean; dueTo: number | null; priority: number; assignedTo: number | null | undefined } | null {
+export function parseTaskUpdateBody(value: unknown): { title: string; description: string | null; isDone: boolean; dueTo: number | null; priority: number; assignedTo: number | null | undefined; location: string | null | undefined } | null {
     if (typeof value !== "object" || value === null) return null;
 
     const body = value as Record<string, unknown>;
-    const { title, description, isDone, dueTo, priority, assignedTo } = body;
+    const { title, description, isDone, dueTo, priority, assignedTo, location } = body;
 
     if (typeof title !== "string") return null;
 
@@ -227,7 +249,11 @@ export function parseTaskUpdateBody(value: unknown): { title: string; descriptio
         if (parsedAssignedTo === null) return null;
     }
 
-    return { title: trimmedTitle, description: parsedDescription, isDone, dueTo: parsedDueTo, priority: parsedPriority, assignedTo: parsedAssignedTo };
+    // Validate location (optional street name, null clears it and undefined doesn't change it)
+    const parsedLocation = parseLocation(location);
+    if (!parsedLocation.ok) return null;
+
+    return { title: trimmedTitle, description: parsedDescription, isDone, dueTo: parsedDueTo, priority: parsedPriority, assignedTo: parsedAssignedTo, location: parsedLocation.value };
 }
 
 /**

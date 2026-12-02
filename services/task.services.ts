@@ -69,17 +69,19 @@ export async function create(
     listId: number;
     priority: number;
     assignedTo: number | null;
+    location: string | null;
   },
 ) {
   const [task] =
-    await sql`INSERT INTO task (title, description, "isDone", "dueTo", "listId", "priority", "assignedTo")
+    await sql`INSERT INTO task (title, description, "isDone", "dueTo", "listId", "priority", "assignedTo", location)
                                 SELECT ${data.title},
                                 ${data.description ?? null},
                                 ${data.isDone},
                                 ${data.dueTo ?? null},
                                 l.id,
                                 ${data.priority},
-                                ${data.assignedTo}::bigint
+                                ${data.assignedTo}::bigint,
+                                ${data.location}::text
                                 FROM list l
                                 WHERE l.id = ${data.listId} AND ${hasAccess(userId, "create")}
                                 AND ${canBeAssigned(data.assignedTo)}
@@ -90,7 +92,7 @@ export async function create(
 /**
  * update()
  * Sends a async query updating a specific task only if the user owns the list or has the edit permission, and returning the updated row.
- * The assigned user also needs to have access to the list. If assignedTo is undefined it doesn't change.
+ * The assigned user also needs to have access to the list. If assignedTo or location are undefined they don't change.
  *
  * @author Yu Zhang
  * @since 02/10/2026
@@ -109,6 +111,7 @@ export async function update(
     dueTo: number | null;
     priority: number;
     assignedTo: number | null | undefined;
+    location: string | null | undefined;
   },
 ) {
   const [task] = await sql`UPDATE task
@@ -117,7 +120,8 @@ export async function update(
                                 "isDone" = ${data.isDone},
                                 "dueTo" = ${data.dueTo ?? null},
                                 "priority" = ${data.priority},
-                                "assignedTo" = ${data.assignedTo === undefined ? sql`"assignedTo"` : sql`${data.assignedTo}::bigint`}
+                                "assignedTo" = ${data.assignedTo === undefined ? sql`"assignedTo"` : sql`${data.assignedTo}::bigint`},
+                                location = ${data.location === undefined ? sql`location` : data.location}
                                 WHERE id = ${id}
                                 AND "listId" IN (SELECT l.id FROM list l
                                                     WHERE ${hasAccess(userId, "edit")}
