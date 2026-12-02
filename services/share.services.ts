@@ -59,7 +59,8 @@ function buildPermissions(permissions: Permissions) {
 
 /**
  * getAll()
- * Sends a async query asking for the users a list is shared with and their permissions.
+ * Sends a async query asking for the owner of a list (first, with isOwner true and no permissions)
+ * and the users the list is shared with and their permissions.
  *
  * @author Yu Zhang
  * @since 24/11/2026
@@ -67,12 +68,18 @@ function buildPermissions(permissions: Permissions) {
  * @returns Promise<Any>
  */
 export async function getAll(listId: number) {
-  return await sql`SELECT u.id, u.username, s->'permissions' AS permissions
+  return await sql`SELECT * FROM (
+                        SELECT u.id, u.username, NULL::jsonb AS permissions, true AS "isOwner"
+                        FROM list l
+                        JOIN users u ON u.id = l."userId"
+                        WHERE l.id = ${listId}
+                        UNION ALL
+                        SELECT u.id, u.username, s->'permissions' AS permissions, false AS "isOwner"
                         FROM list l
                         CROSS JOIN LATERAL jsonb_array_elements(l."sharedUsers") AS s
                         JOIN users u ON u.id = (s->>'id')::bigint
-                        WHERE l.id = ${listId}
-                        ORDER BY u.username`;
+                        WHERE l.id = ${listId}) members
+                        ORDER BY "isOwner" DESC, username`;
 }
 
 /**
